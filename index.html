@@ -18,8 +18,10 @@ button{border-radius:5px;font:500 14px/1.4 'Inter',sans-serif;min-height:48px;pa
 @media(max-width:480px){main{padding:24px}form{padding:28px 0 20px;min-height:0}.intro,.finish{padding-top:28px}header{padding-bottom:23px}.count{margin-bottom:26px}}
 #homenagem-opcional{margin:22px 0 0;padding:16px 0 0;border-top:1px solid var(--line)}
 #homenagem-opcional p{font-size:13px;color:var(--muted);margin:0 0 9px}
-#homenagem-opcional .autoriza-homenagem{display:flex;align-items:flex-start;gap:10px;margin:0;font-size:14px;font-weight:400;cursor:pointer}
-#homenagem-opcional input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;min-height:0;padding:0;margin:3px 0 0;accent-color:var(--accent)}
+#homenagem-opcional fieldset{border:0;padding:0;margin:0}
+#homenagem-opcional legend{font-size:14px;font-weight:600;margin:0 0 8px;padding:0}
+#homenagem-opcional .autoriza-homenagem{display:flex;align-items:flex-start;gap:10px;margin:8px 0 0;font-size:14px;font-weight:400;cursor:pointer}
+#homenagem-opcional input[type=radio]{flex:0 0 18px;width:18px;height:18px;min-height:0;padding:0;margin:3px 0 0;accent-color:var(--accent)}
 #foto-casal-area{margin-top:16px}
 #foto-casal-area label{font-size:14px}
 #foto-casal-area p{margin-top:8px}
@@ -33,8 +35,12 @@ button{border-radius:5px;font:500 14px/1.4 'Inter',sans-serif;min-height:48px;pa
 </section><section class="step" hidden><div class="field"><label for="dificuldade">Qual é o seu maior desafio nos preparativos?</label><textarea id="dificuldade" name="dificuldade" placeholder="Conte para nós como podemos ajudar." required></textarea></div>
 </section><section class="step" hidden><div class="field"><label for="origem">Como você conheceu o Planeje o Seu Sim?</label><select id="origem" name="origem" required><option value="">Selecione</option><option>Instagram</option><option>TikTok</option><option>YouTube</option><option>Pinterest</option><option>Indicação de uma amiga</option><option>Outro</option></select><div class="other-wrap" id="origemWrap" hidden><label for="origemOutro">Conte como nos conheceu</label><input id="origemOutro" name="origemOutro" placeholder="Escreva sua resposta" disabled></div></div>
 <div id="homenagem-opcional">
-  <p>Homenagem ao casal · Opcional</p>
-  <label class="autoriza-homenagem"><input type="checkbox" id="autorizaHomenagem" name="autorizaHomenagem">Autorizo o Planeje o Seu Sim a mencionar o nome do casal em uma homenagem na comunidade, no mês do nosso casamento.</label>
+  <fieldset aria-describedby="homenagem-descricao">
+    <legend>Homenagem ao casal</legend>
+    <p id="homenagem-descricao">Você autoriza o Planeje o Seu Sim a mencionar o nome do casal em uma homenagem na comunidade, no mês do casamento?</p>
+    <label class="autoriza-homenagem"><input type="radio" id="autorizaHomenagem" name="autorizaHomenagem" value="sim" required>Autorizo</label>
+    <label class="autoriza-homenagem"><input type="radio" name="autorizaHomenagem" value="nao" required>Não autorizo</label>
+  </fieldset>
   <div id="foto-casal-area" hidden>
     <label for="fotoCasal">Foto do casal <span class="optional">(opcional)</span></label>
     <input type="file" id="fotoCasal" accept=".jpg,.jpeg,.png,.webp,.heic,.heif" aria-describedby="foto-casal-ajuda" disabled>
@@ -54,7 +60,12 @@ function atualizarFoto(){
   if(!autorizado)foto.value='';
   removerFoto.hidden=!foto.files.length;
 }
-consentimento.addEventListener('change',atualizarFoto);
+for(const opcao of form.elements.autorizaHomenagem){
+  opcao.addEventListener('change',()=>{
+    $('error').textContent='';
+    atualizarFoto();
+  });
+}
 foto.addEventListener('change',()=>{
   const arquivo=foto.files[0];
   $('error').textContent='';
@@ -73,10 +84,16 @@ function lerFoto(arquivo){
     leitor.readAsDataURL(arquivo);
   });
 }
-$('start').onclick=()=>show(1);$('back').onclick=()=>show(index-1);$('restart').onclick=()=>{form.reset();atualizarFoto();for(const id of ['local','estilo','convidados','origem'])$(id).dispatchEvent(new Event('change'));show(0);};form.addEventListener('submit',async e=>{e.preventDefault();if(index<1||index>9)return;for(const el of steps[index].querySelectorAll('input,select,textarea')){if(el.disabled)continue;if(!el.checkValidity()||(el.required&&!el.value.trim())){$('error').textContent=el.tagName==='SELECT'?'Selecione uma alternativa para continuar.':'Preencha este campo para continuar.';if(!el.hidden)el.focus();else steps[index].querySelector('.choice')?.focus();return;}}if(index<9){show(index+1);return;}
+$('start').onclick=()=>show(1);$('back').onclick=()=>show(index-1);$('restart').onclick=()=>{form.reset();atualizarFoto();for(const id of ['local','estilo','convidados','origem'])$(id).dispatchEvent(new Event('change'));show(0);};form.addEventListener('submit',async e=>{e.preventDefault();if(index<1||index>9)return;for(const el of steps[index].querySelectorAll('input,select,textarea')){if(el.disabled||el.type==='radio')continue;if(!el.checkValidity()||(el.required&&!el.value.trim())){$('error').textContent=el.tagName==='SELECT'?'Selecione uma alternativa para continuar.':'Preencha este campo para continuar.';if(!el.hidden)el.focus();else steps[index].querySelector('.choice')?.focus();return;}}if(index<9){show(index+1);return;}
+const autorizacao=form.elements.autorizaHomenagem.value;
+if(!autorizacao){
+  $('error').textContent='Escolha Autorizo ou Não autorizo para finalizar.';
+  consentimento.focus();
+  return;
+}
 if($('next').disabled)return;
 const custom=id=>$(id).value==='Outro'?$(id+'Outro').value.trim():$(id).value;
-const dados={casal:$('casal').value.trim(),dataCasamento:$('data').value,cidade:$('cidade').value.trim(),cerimonia:custom('local'),estilo:custom('estilo'),convidados:$('convidados').value,paleta:$('paleta').value.trim(),dificuldade:$('dificuldade').value.trim(),origem:custom('origem'),autorizaHomenagem:$('autorizaHomenagem').checked};
+const dados={casal:$('casal').value.trim(),dataCasamento:$('data').value,cidade:$('cidade').value.trim(),cerimonia:custom('local'),estilo:custom('estilo'),convidados:$('convidados').value,paleta:$('paleta').value.trim(),dificuldade:$('dificuldade').value.trim(),origem:custom('origem'),autorizaHomenagem:autorizacao==='sim'};
 $('next').disabled=true;$('back').disabled=true;$('next').textContent='Enviando…';$('error').textContent='';
 try{if(dados.autorizaHomenagem&&foto.files.length)dados.fotoCasal=await lerFoto(foto.files[0]);const r=await fetch('https://planeje-o-seu-sim-cadastro.stephanie-011402.workers.dev/cadastro',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(dados),credentials:'omit',redirect:'follow'});const result=await r.json();if(!r.ok||result.status!=='sucesso')throw new Error('Falha no envio');show(10);}catch(err){$('error').textContent='Não foi possível confirmar o recebimento. Verifique sua conexão ou entre em contato com a administração antes de tentar novamente.';}finally{$('next').disabled=false;$('back').disabled=false;$('next').textContent='Enviar respostas';}});
 </script></body></html>
